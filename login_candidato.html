@@ -1,0 +1,93 @@
+<?php
+session_start();
+include 'config.php';
+
+$msg = '';
+
+if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $email = trim($_POST['email'] ?? '');
+    $senha = trim($_POST['senha'] ?? '');
+
+    if($email === '' || $senha === ''){
+        $msg = "Preencha todos os campos!";
+    } else {
+        $stmt = $pdo->prepare("SELECT * FROM registo_candidato WHERE email = ?");
+        $stmt->execute([$email]);
+        $candidato = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if($candidato && $senha === $candidato['senha']){
+    $_SESSION['candidato_id'] = $candidato['idregisto_candidato'];
+    $_SESSION['candidato_nome'] = $candidato['nome'];
+    // Redireciona para a página principal após login
+    header("Location: painel.php");
+    exit;
+} else {
+    $msg = "Email ou senha incorretos!";
+}
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Candidato</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#071025; --panel:#0b1220; --muted:#9aa4b2; --accent1:#7c3aed; --accent2:#06b6d4; --glass: rgba(255,255,255,0.03);
+  --card:#0f1724; --radius:14px; --success:#16a34a; --danger:#ef4444;
+  font-family: 'Inter',system-ui,Segoe UI,Roboto,Helvetica,Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;height:100vh;display:flex;justify-content:center;align-items:center;
+  background: linear-gradient(180deg,var(--bg) 0%, #031022 120%);color:#e6eef6;
+}
+.login-container{
+  background:var(--panel);padding:40px;border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,0.6);width:360px;
+}
+.login-container h2{text-align:center;margin-bottom:30px;color: var(--accent1);}
+.form-group{margin-bottom:20px;}
+.form-group label{display:block;margin-bottom:8px;color: var(--muted);}
+.form-group input{
+  width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);
+  background-color:var(--bg);color:#e6eef6;font-size:14px;
+}
+.form-group input:focus{
+  border-color: var(--accent2);outline:none;box-shadow:0 8px 24px rgba(7,10,30,0.5);transform:translateY(-2px);
+}
+.login-btn{
+  width:100%;padding:12px;border:none;border-radius:var(--radius);
+  background: linear-gradient(90deg,var(--accent1),var(--accent2));color:#03172b;font-weight:700;font-size:16px;cursor:pointer;transition: all 0.3s ease;
+}
+.login-btn:hover{opacity:0.85;transform:translateY(-2px);}
+.error-msg{color:var(--danger);text-align:center;margin-bottom:15px;font-weight:600;}
+.register-link{text-align:center;margin-top:15px;}
+.register-link a{color:var(--accent1);text-decoration:none;font-weight:600;}
+.register-link a:hover{color:var(--accent2);}
+</style>
+</head>
+<body>
+<div class="login-container">
+  <h2>Login Candidato</h2>
+  <div class="error-msg"><?= $msg ?></div>
+  <form method="post">
+    <div class="form-group">
+      <label for="email">Email:</label>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <div class="form-group">
+      <label for="senha">Senha:</label>
+      <input type="password" id="senha" name="senha" required>
+    </div>
+    <button type="submit" class="login-btn">Entrar</button>
+  </form>
+  <div class="register-link">
+    <p>Não tem conta? <a href="registo_candidato.php">Registre-se aqui</a></p>
+  </div>
+</div>
+</body>
+</html>
+

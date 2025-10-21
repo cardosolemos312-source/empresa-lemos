@@ -1,0 +1,109 @@
+<?php
+session_start();
+include 'config.php';
+
+if(!isset($_SESSION['candidato_id'])){
+    header("Location: login_candidato.php");
+    exit;
+}
+
+$candidato_id = $_SESSION['candidato_id'];
+$candidato_nome = $_SESSION['candidato_nome'] ?? '';
+
+// Pega o id da vaga
+$vaga_id = $_GET['vaga_id'] ?? 0;
+
+// Busca vaga
+$stmt = $pdo->prepare("SELECT * FROM vagas WHERE id = ?");
+$stmt->execute([$vaga_id]);
+$vaga = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if(!$vaga){
+    die("Vaga não encontrada.");
+}
+
+// Processa envio do formulário
+$msg = '';
+if($_SERVER['REQUEST_METHOD'] == 'POST'){
+    $stmt = $pdo->prepare("
+        INSERT INTO candidaturemprego 
+        (nome,nivel_academico,area_formacao,idade,estado_civil,email,telefone,curso_complementares,habilidades,ano_vagas,lingua_experiencia,morada,provincia,Parte_mundo,estrangeiro,documento_doc,dificiencia)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ");
+
+    $arquivo_nome = $_FILES['documento_doc']['name'] ?? '';
+    if($arquivo_nome){
+        if(!is_dir('uploads')) mkdir('uploads',0777,true);
+        $arquivo_nome = time().'_'.$arquivo_nome;
+        move_uploaded_file($_FILES['documento_doc']['tmp_name'], 'uploads/'.$arquivo_nome);
+    }
+
+    $stmt->execute([
+        $_POST['nome'],
+        $_POST['nivel_academico'],
+        $_POST['area_formacao'],
+        $_POST['idade'],
+        $_POST['estado_civil'],
+        $_POST['email'],
+        $_POST['telefone'],
+        $_POST['curso_complementares'],
+        $_POST['habilidades'],
+        $vaga_id,
+        $_POST['lingua_experiencia'],
+        $_POST['morada'],
+        $_POST['provincia'],
+        $_POST['Parte_mundo'],
+        $_POST['estrangeiro'],
+        $arquivo_nome,
+        $_POST['dificiencia']
+    ]);
+
+    $msg = "Candidatura enviada com sucesso!";
+}
+?>
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Candidatura — <?= htmlspecialchars($vaga['titulo']) ?></title>
+<style>
+body{margin:0;font-family:Inter,sans-serif;background:#071026;color:#e6eef6;}
+.container{max-width:600px;margin:50px auto;padding:20px;background:rgba(255,255,255,0.05);border-radius:14px;}
+h2{text-align:center;margin-bottom:20px;}
+input, select, textarea{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:none;background:#0b1220;color:#e6eef6;}
+button{padding:12px;background:linear-gradient(90deg,#06b6d4,#7c3aed);border:none;border-radius:10px;color:white;font-weight:600;cursor:pointer;width:100%;}
+p.msg{background:green;padding:10px;border-radius:8px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Candidatar-se: <?= htmlspecialchars($vaga['titulo']) ?></h2>
+
+<?php if($msg) echo "<p class='msg'>$msg</p>"; ?>
+
+<form method="POST" enctype="multipart/form-data">
+    <input type="text" name="nome" placeholder="Nome" required>
+    <input type="text" name="nivel_academico" placeholder="Nível Acadêmico" required>
+    <input type="text" name="area_formacao" placeholder="Área de Formação" required>
+    <input type="number" name="idade" placeholder="Idade" required>
+    <input type="text" name="estado_civil" placeholder="Estado Civil" required>
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="text" name="telefone" placeholder="Telefone" required>
+    <input type="text" name="curso_complementares" placeholder="Cursos Complementares">
+    <input type="text" name="habilidades" placeholder="Habilidades">
+    <input type="text" name="lingua_experiencia" placeholder="Línguas / Experiência">
+    <input type="text" name="morada" placeholder="Morada">
+    <input type="text" name="provincia" placeholder="Província">
+    <input type="text" name="Parte_mundo" placeholder="Parte do Mundo">
+    <input type="text" name="estrangeiro" placeholder="Estrangeiro">
+    <input type="file" name="documento_doc">
+    <input type="text" name="dificiencia" placeholder="Deficiência">
+    <button type="submit">Enviar Candidatura</button>
+</form>
+</div>
+
+</body>
+</html>

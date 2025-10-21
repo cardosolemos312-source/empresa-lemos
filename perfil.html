@@ -1,0 +1,105 @@
+<?php
+session_start();
+include 'config.php';
+
+if(!isset($_SESSION['candidato_id'])){
+    header("Location: login_candidato.php");
+    exit;
+}
+
+$candidato_id = $_SESSION['candidato_id'];
+
+// Upload de nova foto
+if(isset($_FILES['foto']) && $_FILES['foto']['error'] == 0){
+    $foto = $_FILES['foto'];
+    $ext = pathinfo($foto['name'], PATHINFO_EXTENSION);
+    $novoNome = 'avatar_'.$candidato_id.'_'.time().'.'.$ext;
+    $pasta = 'uploads/';
+
+    if(!is_dir($pasta)){
+        mkdir($pasta, 0755, true);
+    }
+
+    if(move_uploaded_file($foto['tmp_name'], $pasta.$novoNome)){
+        $stmt = $pdo->prepare("INSERT INTO editor_foto (foto, tipo, valor_padrao) VALUES (?, 'perfil', ?)");
+        $stmt->execute([$novoNome, $candidato_id]);
+        header("Location: perfil.php");
+        exit;
+    } else {
+        echo "<script>alert('Erro ao enviar a foto.');</script>";
+    }
+}
+
+// Dados do candidato
+$stmt = $pdo->prepare("SELECT nome, email, telefone, cidade, nivel_academico, habilidades FROM registo_candidato WHERE idregisto_candidato = ?");
+$stmt->execute([$candidato_id]);
+$candidato = $stmt->fetch(PDO::FETCH_ASSOC);
+
+// Última foto
+$stmtFoto = $pdo->prepare("SELECT foto FROM editor_foto WHERE tipo='perfil' AND valor_padrao=? ORDER BY ideditor_foto DESC LIMIT 1");
+$stmtFoto->execute([$candidato_id]);
+$foto = $stmtFoto->fetchColumn();
+$fotoUsuario = $foto ? 'uploads/'.$foto : 'uploads/avatar_padrao.png';
+?>
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil — Portal de Emprego</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#e9ebee;color:#1c1e21;}
+header{background:#4267b2;color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;}
+header a{color:#fff;text-decoration:none;margin-left:10px;}
+.profile-header{position:relative;width:100%;max-width:900px;margin:20px auto;}
+.capa{width:100%;height:200px;background:#ccc;position:relative;border-radius:8px;overflow:hidden;}
+.avatar{width:150px;height:150px;border-radius:50%;border:5px solid white;position:absolute;bottom:-75px;left:20px;cursor:pointer;overflow:hidden;}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.profile-info{margin-left:200px;padding-top:20px;}
+.profile-info h1{margin:0;font-size:28px;}
+.profile-info .bio{margin:5px 0;color:#555;}
+.btn-editar, .btn-historia{background:#4267b2;color:white;padding:8px 12px;border:none;border-radius:5px;margin-right:10px;cursor:pointer;}
+section{max-width:900px;margin:80px auto 20px;padding:0 20px;}
+h2{font-size:20px;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>Portal de Emprego</div>
+  <div>
+    <a href="painel.php">Painel</a>
+    <a href="vagas.php">Vagas</a>
+    <a href="logout.php">Sair</a>
+  </div>
+</header>
+
+<div class="profile-header">
+  <div class="capa">
+    <!-- Botão de adicionar foto de capa pode ser adicionado aqui -->
+  </div>
+  <form method="POST" enctype="multipart/form-data">
+    <label class="avatar">
+      <img src="<?= htmlspecialchars($fotoUsuario) ?>" alt="Avatar">
+      <input type="file" name="foto" style="display:none;" onchange="this.form.submit()">
+    </label>
+  </form>
+  <div class="profile-info">
+    <h1><?= htmlspecialchars($candidato['nome']) ?></h1>
+    <div class="bio"><?= htmlspecialchars($candidato['habilidades'] ?: "Escreva sua biografia...") ?></div>
+    <button class="btn-historia">Adicionar História</button>
+    <button class="btn-editar" onclick="window.location.href='editar_perfil.php'">Editar Perfil</button>
+  </div>
+</div>
+
+<section>
+  <h2>Detalhes</h2>
+  <p><strong>Email:</strong> <?= htmlspecialchars($candidato['email']) ?></p>
+  <p><strong>Telefone:</strong> <?= htmlspecialchars($candidato['telefone']) ?></p>
+  <p><strong>Cidade:</strong> <?= htmlspecialchars($candidato['cidade']) ?></p>
+  <p><strong>Nível Acadêmico:</strong> <?= htmlspecialchars($candidato['nivel_academico']) ?></p>
+</section>
+
+</body>
+</html>

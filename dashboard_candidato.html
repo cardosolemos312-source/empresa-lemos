@@ -1,0 +1,172 @@
+<?php
+session_start();
+include 'config.php';
+
+// Verifica se está logado
+if (!isset($_SESSION['candidato_id'])) {
+    header("Location: login_candidato.php");
+    exit;
+}
+
+$candidato_nome = $_SESSION['candidato_nome'] ?? 'Usuário';
+?>
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel do Candidato</title>
+<style>
+:root{
+  --bg:#0f1724; --panel:#0b1220; --accent1:#7c3aed; --accent2:#06b6d4;
+  --muted:#9aa4b2; --radius:14px; --text:#e6eef6;
+  font-family:'Inter',system-ui,Segoe UI,Roboto,Helvetica,Arial;
+}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#071025,#091526);
+  color:var(--text);
+}
+header{
+  background:rgba(255,255,255,0.05);
+  padding:18px 7%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  position:sticky;
+  top:0;
+  z-index:10;
+  backdrop-filter:blur(8px);
+}
+.logo{font-weight:700;font-size:20px;color:white;}
+nav a{
+  color:var(--muted);
+  text-decoration:none;
+  margin:0 10px;
+  font-weight:500;
+}
+nav a:hover{color:white;}
+.btn{
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  color:white;
+  padding:8px 16px;
+  border-radius:10px;
+  text-decoration:none;
+  font-weight:600;
+}
+.hero{
+  text-align:center;
+  padding:60px 10%;
+}
+.hero h1{
+  font-size:32px;
+  margin-bottom:10px;
+  color:var(--accent2);
+}
+.hero p{color:var(--muted);font-size:16px;}
+.dashboard{
+  padding:40px 8%;
+}
+.dashboard h2{
+  text-align:center;
+  font-size:26px;
+  color:var(--accent1);
+  margin-bottom:30px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:25px;
+}
+.card{
+  background:rgba(255,255,255,0.04);
+  border-radius:var(--radius);
+  text-align:center;
+  padding:25px 15px;
+  transition:transform 0.3s, box-shadow 0.3s;
+}
+.card:hover{
+  transform:translateY(-8px);
+  box-shadow:0 12px 25px rgba(0,0,0,0.5);
+}
+.card img{width:60px;margin-bottom:10px;}
+.card h3{margin:10px 0;color:white;}
+.card p{color:var(--muted);font-size:14px;margin-bottom:15px;}
+.card a{
+  display:inline-block;
+  background:linear-gradient(90deg,var(--accent2),var(--accent1));
+  color:white;
+  padding:10px 18px;
+  border-radius:8px;
+  text-decoration:none;
+  font-weight:600;
+}
+footer{
+  text-align:center;
+  padding:30px;
+  color:var(--muted);
+  font-size:14px;
+  background:#0b1220;
+  margin-top:60px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Portal Emprego & Negócios</div>
+  <nav>
+    <a href="painel.php">Painel</a>
+    <a href="vagas.php">Vagas</a>
+    <a href="perfil_editar.php">Perfil</a>
+    <a href="logout.php" class="btn">Sair</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Bem-vindo(a), <?= htmlspecialchars($candidato_nome) ?>!</h1>
+  <p>Gerencie seu perfil, veja suas candidaturas e explore novas oportunidades.</p>
+</section>
+
+<section class="dashboard">
+  <h2>📊 Dashboard do Candidato</h2>
+
+  <div class="cards">
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/60/ffffff/briefcase.png"/>
+      <h3>Minhas Candidaturas</h3>
+      <p>Acompanhe todas as vagas em que se candidatou.</p>
+      <a href="minhas_candidaturas.php">Ver Detalhes</a>
+    </div>
+
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/60/ffffff/user.png"/>
+      <h3>Meu Perfil</h3>
+      <p>Atualize suas informações e mantenha seu currículo completo.</p>
+      <a href="perfil_editar.php">Editar Perfil</a>
+    </div>
+
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/60/ffffff/search-job.png"/>
+      <h3>Vagas Disponíveis</h3>
+      <p>Encontre novas oportunidades e candidate-se facilmente.</p>
+      <a href="vagas.php">Ver Vagas</a>
+    </div>
+
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/60/ffffff/settings.png"/>
+      <h3>Configurações</h3>
+      <p>Gerencie sua conta e preferências do sistema.</p>
+      <a href="configuracoes.php">Ajustar</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 Portal Emprego & Negócios — Desenvolvido por Cardoso Lemos.</p>
+</footer>
+
+</body>
+</html>

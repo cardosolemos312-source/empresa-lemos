@@ -1,0 +1,198 @@
+<?php
+session_start();
+include 'config.php';
+
+$msg = '';
+
+if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $nome = trim($_POST['nome'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $senha = trim($_POST['senha'] ?? '');
+
+    if($nome === '' || $email === '' || $senha === ''){
+        $msg = "Preencha todos os campos!";
+    } else {
+        // Verifica se email já existe
+        $stmt = $pdo->prepare("SELECT * FROM registo_candidato WHERE email = ?");
+        $stmt->execute([$email]);
+
+        if($stmt->fetch()){
+            $msg = "Este email já está cadastrado!";
+        } else {
+            // Insere no banco
+            $stmt = $pdo->prepare("INSERT INTO registo_candidato (nome, email, senha) VALUES (?, ?, ?)");
+            if($stmt->execute([$nome, $email, $senha])){
+                $msg = "Registro realizado com sucesso! Agora faça login.";
+                header("Location: login_candidato.php");
+                exit;
+            } else {
+                $msg = "Erro ao registrar.";
+            }
+        }
+    }
+}
+?>
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Registro de Candidato — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Mantém todo seu CSS original */
+:root{--bg:#071025;--panel:#0b1220;--muted:#9aa4b2;--accent1:#7c3aed;--accent2:#06b6d4;--glass: rgba(255,255,255,0.03);--card:#0f1724;--radius:14px;--glass-2: rgba(255,255,255,0.02);--success: #16a34a;--danger: #ef4444;font-family: 'Inter',system-ui,Segoe UI,Roboto,Helvetica,Arial;}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg) 0%, #031022 120%);color:#e6eef6}
+.app{display:grid;grid-template-columns:260px 1fr 420px;gap:24px;max-width:1400px;margin:36px auto;padding:0 20px}
+.header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 22px;border-radius:12px;background:linear-gradient(90deg, rgba(124,58,237,0.08), rgba(6,182,212,0.03));box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+.logo{display:flex;gap:12px;align-items:center}
+.logo .mark{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center;font-weight:700;color:#021;}
+.logo h1{font-size:16px;margin:0}
+.header .actions{display:flex;gap:10px;align-items:center}
+.sidebar{background:var(--panel);padding:18px;border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,0.6);display:flex;flex-direction:column;gap:18px;height:fit-content}
+.welcome{font-size:14px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--glass);padding:10px;border-radius:10px;text-align:center;transition:transform .25s, box-shadow .25s;}
+.stat:hover{transform:translateY(-6px);box-shadow:0 10px 30px rgba(7,10,30,0.6)}
+.stat h3{margin:0;font-size:20px}
+.stat p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.quick{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.circle{width:66px;height:66px;border-radius:50%;background:linear-gradient(180deg,var(--glass),var(--glass-2));display:grid;place-items:center;color:var(--muted);cursor:pointer;border:1px solid rgba(255,255,255,0.02);transition:transform .22s, box-shadow .22s, background .22s}
+.circle:hover{transform:translateY(-8px) scale(1.06);box-shadow:0 12px 30px rgba(7,10,30,0.6);color:white;background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+.rightpanel{background:var(--panel);padding:18px;border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,0.6);display:flex;flex-direction:column;gap:14px;height:fit-content}
+.socials{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.social{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);cursor:pointer;transition:transform .22s, box-shadow .22s}
+.social:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(7,10,30,0.6);background:linear-gradient(90deg,var(--accent2),var(--accent1))}
+.main{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));padding:22px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,0.6);}
+.main h2{margin:0 0 12px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+.field{display:flex;flex-direction:column}
+.field label{font-size:13px;color:var(--muted);margin-bottom:6px}
+input[type=text], input[type=email], select, textarea{padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;font-size:14px;transition:box-shadow .18s, transform .12s;}
+input:focus, select:focus, textarea:focus{box-shadow:0 8px 24px rgba(7,10,30,0.5);transform:translateY(-2px);outline:none;}
+textarea{min-height:90px;resize:vertical}
+.full{grid-column:1/-1}
+.buttons{display:flex;gap:10px;margin-top:12px}
+.btn{padding:12px 16px;border-radius:10px;border:none;cursor:pointer;font-weight:600;transition:all .25s}
+.btn-primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#03172b;box-shadow:0 10px 30px rgba(7,10,30,0.45)}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+.btn:hover{opacity:.85;transform:translateY(-2px)}
+.btn-primary.vagas:hover{opacity: 1 !important;transform: none !important}
+select {color: #e6eef6;background: #0b1220;border: 1px solid rgba(255,255,255,0.03);}
+select option {color: #e6eef6;background: #0b1220;}
+.hint{margin-top:8px;font-size:13px;color:var(--muted)}
+@media (max-width:1100px){.app{grid-template-columns:1fr; padding:20px}.rightpanel{order:3}.sidebar{order:1}.main{order:2}}
+.fab{position:fixed;right:26px;bottom:26px;background:linear-gradient(90deg,var(--accent2),var(--accent1));width:56px;height:56px;border-radius:50%;display:grid;place-items:center;box-shadow:0 16px 40px rgba(7,10,30,0.6);cursor:pointer;transition:transform .18s}
+.fab:hover{transform:translateY(-6px)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo"><div class="mark">PE</div>
+    <div>
+      <h1>Portal Emprego & Negócios</h1>
+      <small style="color:var(--muted)">Conectando talentos e empresas</small>
+    </div>
+  </div>
+  <div class="actions">
+    <nav style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <a href="painel.php" class="btn btn-ghost" style="text-decoration:none;">Início</a>
+      <a href="vagas.php" class="btn btn-primary vagas" style="text-decoration:none;">Vagas</a>
+      <a href="contacto.html" class="btn btn-ghost" style="text-decoration:none;">Contacto</a>
+      <a href="Registo_candidato.php" class="btn btn-primary" style="text-decoration:none;">Registar Candidato</a>
+      <a href="login_candidato.php" class="btn btn-primary" style="text-decoration:none;">Entrar Candidato</a>
+    </nav>
+  </div>
+</div>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="welcome">Bem-vindo!</div>
+    <div class="stats">
+      <div class="stat">
+        <h3>120</h3>
+        <p>Vagas Ativas</p>
+      </div>
+      <div class="stat">
+        <h3>45</h3>
+        <p>Empresas Registradas</p>
+      </div>
+    </div>
+    <div class="quick">
+      <div class="circle">📄</div>
+      <div class="circle">💼</div>
+      <div class="circle">📝</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <h2>Registro de Candidato</h2>
+    <?php echo $msg; ?>
+    <form method="post">
+      <input type="hidden" name="action" value="candidatos">
+      <div class="grid">
+        <div class="field">
+          <label for="nome">Nome Completo *</label>
+          <input type="text" id="nome" name="nome" required>
+        </div>
+        <div class="field">
+          <label for="email">Email *</label>
+          <input type="email" id="email" name="email" required>
+        </div>
+        <div class="field">
+          <label for="senha">Senha *</label>
+          <input type="text" id="senha" name="senha" required>
+        </div>
+        <div class="field">
+          <label for="telefone">Telefone</label>
+          <input type="text" id="telefone" name="telefone">
+        </div>
+        <div class="field">
+          <label for="cidade">Cidade</label>
+          <select id="cidade" name="cidade">
+            <option value="">-- Selecione a Cidade --</option>
+            <option value="Huambo">Huambo</option>
+            <option value="Caála">Caála</option>
+            <option value="Longonjo">Longonjo</option>
+            <option value="Bailundo">Bailundo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="nivel">Nível Acadêmico</label>
+          <select id="nivel" name="nivel">
+            <option value="">-- Selecione o Nível --</option>
+            <option value="Fundamental">Fundamental</option>
+            <option value="Médio">Médio</option>
+            <option value="Superior">Superior</option>
+            <option value="Pós-Graduação">Pós-Graduação</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="habilidades">Habilidades</label>
+          <textarea id="habilidades" name="habilidades" placeholder="Liste suas habilidades"></textarea>
+        </div>
+      </div>
+      <div class="buttons">
+        <button type="submit" class="btn btn-primary">Registrar</button>
+        <button type="reset" class="btn btn-ghost">Limpar</button>
+      </div>
+    </form>
+    <div class="hint">Campos com * são obrigatórios</div>
+  </div>
+
+  <div class="rightpanel">
+    <h3>Dicas Rápidas</h3>
+    <div class="socials">
+      <div class="social">💡</div>
+      <div class="social">📌</div>
+      <div class="social">⚡</div>
+    </div>
+  </div>
+</div>
+
+<div class="fab">?</div>
+
+</body>
+</html>

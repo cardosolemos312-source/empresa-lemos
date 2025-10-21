@@ -1,0 +1,107 @@
+<?php
+session_start();
+include 'config.php';
+
+// Verifica se o candidato está logado
+if(!isset($_SESSION['candidato_id'])){
+    header("Location: login_candidato.php");
+    exit;
+}
+
+$candidato_id = $_SESSION['candidato_id'];
+$msg = '';
+
+// Atualizar dados
+if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $nome = trim($_POST['nome']);
+    $email = trim($_POST['email']);
+    $telefone = trim($_POST['telefone']);
+    $cidade = trim($_POST['cidade']);
+    $nivel = trim($_POST['nivel']);
+    $habilidades = trim($_POST['habilidades']);
+
+    $stmt = $pdo->prepare("UPDATE registo_candidato SET nome=?, email=?, telefone=?, cidade=?, nivel_academico=?, habilidades=? WHERE idregisto_candidato=?");
+    if($stmt->execute([$nome,$email,$telefone,$cidade,$nivel,$habilidades,$candidato_id])){
+        $msg = "Perfil atualizado com sucesso!";
+    } else {
+        $msg = "Erro ao atualizar perfil.";
+    }
+}
+
+// Busca dados atuais
+$stmt = $pdo->prepare("SELECT * FROM registo_candidato WHERE idregisto_candidato=?");
+$stmt->execute([$candidato_id]);
+$candidato = $stmt->fetch(PDO::FETCH_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editar Perfil — Portal de Emprego</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#333;}
+header{background:#0b1220;color:#fff;padding:15px;display:flex;justify-content:space-between;align-items:center;}
+header a{color:#fff;text-decoration:none;margin-left:10px;}
+.container{max-width:600px;margin:40px auto;background:#fff;padding:25px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.1);}
+h2{text-align:center;margin-bottom:20px;color:#0b1220;}
+form{display:flex;flex-direction:column;gap:15px;}
+label{font-weight:600;color:#555;}
+input[type=text], input[type=email], select, textarea{padding:12px;border-radius:8px;border:1px solid #ccc;font-size:14px;}
+textarea{resize:vertical;min-height:80px;}
+button{padding:12px;background:#7c3aed;color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;transition:0.2s;}
+button:hover{background:#5b22b6;}
+.msg{text-align:center;color:green;font-weight:600;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>Portal de Emprego & Negócios</div>
+  <div>
+    <a href="perfil.php">Voltar ao Perfil</a>
+    <a href="logout.php">Sair</a>
+  </div>
+</header>
+
+<div class="container">
+  <h2>Editar Perfil</h2>
+  <?php if($msg): ?><div class="msg"><?= $msg ?></div><?php endif; ?>
+  <form method="post">
+    <label>Nome Completo</label>
+    <input type="text" name="nome" value="<?= htmlspecialchars($candidato['nome']) ?>" required>
+
+    <label>Email</label>
+    <input type="email" name="email" value="<?= htmlspecialchars($candidato['email']) ?>" required>
+
+    <label>Telefone</label>
+    <input type="text" name="telefone" value="<?= htmlspecialchars($candidato['telefone']) ?>">
+
+    <label>Cidade</label>
+    <select name="cidade">
+      <option value="">-- Selecione a Cidade --</option>
+      <option value="Huambo" <?= $candidato['cidade']=='Huambo'?'selected':'' ?>>Huambo</option>
+      <option value="Caála" <?= $candidato['cidade']=='Caála'?'selected':'' ?>>Caála</option>
+      <option value="Longonjo" <?= $candidato['cidade']=='Longonjo'?'selected':'' ?>>Longonjo</option>
+      <option value="Bailundo" <?= $candidato['cidade']=='Bailundo'?'selected':'' ?>>Bailundo</option>
+    </select>
+
+    <label>Nível Acadêmico</label>
+    <select name="nivel">
+      <option value="">-- Selecione o Nível --</option>
+      <option value="Fundamental" <?= $candidato['nivel_academico']=='Fundamental'?'selected':'' ?>>Fundamental</option>
+      <option value="Médio" <?= $candidato['nivel_academico']=='Médio'?'selected':'' ?>>Médio</option>
+      <option value="Superior" <?= $candidato['nivel_academico']=='Superior'?'selected':'' ?>>Superior</option>
+      <option value="Pós-Graduação" <?= $candidato['nivel_academico']=='Pós-Graduação'?'selected':'' ?>>Pós-Graduação</option>
+    </select>
+
+    <label>Biografia / Habilidades</label>
+    <textarea name="habilidades"><?= htmlspecialchars($candidato['habilidades']) ?></textarea>
+
+    <button type="submit">Salvar Alterações</button>
+  </form>
+</div>
+
+</body>
+</html>

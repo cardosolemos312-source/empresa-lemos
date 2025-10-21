@@ -1,0 +1,76 @@
+<?php
+session_start();
+include 'config.php';
+
+// Verifica se o usuário está logado (recrutador/admin)
+if(!isset($_SESSION['user_email'])){
+    header("Location: login_candidato.php");
+    exit;
+}
+
+// Pega o ID da vaga
+$vaga_id = $_GET['vaga_id'] ?? 0;
+
+// Busca a vaga
+$stmt = $pdo->prepare("SELECT * FROM vagas WHERE id = ?");
+$stmt->execute([$vaga_id]);
+$vaga = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if(!$vaga){
+    die("Vaga não encontrada.");
+}
+
+// Busca candidaturas para essa vaga
+$stmt2 = $pdo->prepare("SELECT * FROM candidaturemprego WHERE ano_vagas = ?");
+$stmt2->execute([$vaga_id]);
+$candidatos = $stmt2->fetchAll(PDO::FETCH_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Candidatos para <?= htmlspecialchars($vaga['titulo']) ?></title>
+<style>
+body{font-family:sans-serif; background:#071026; color:#e6eef6; padding:30px;}
+h2{margin-bottom:20px;}
+table{width:100%;border-collapse:collapse;}
+th, td{padding:10px;border:1px solid #333;}
+a{color:#06b6d4; text-decoration:none;}
+</style>
+</head>
+<body>
+
+<h2>Candidatos para a vaga: <?= htmlspecialchars($vaga['titulo']) ?></h2>
+
+<?php if(count($candidatos) > 0): ?>
+<table>
+<tr>
+    <th>ID</th>
+    <th>Nome</th>
+    <th>Email</th>
+    <th>Telefone</th>
+    <th>Documento</th>
+</tr>
+<?php foreach($candidatos as $c): ?>
+<tr>
+    <td><?= $c['idcandidaturemprego'] ?></td>
+    <td><?= htmlspecialchars($c['nome']) ?></td>
+    <td><?= htmlspecialchars($c['email']) ?></td>
+    <td><?= htmlspecialchars($c['telefone']) ?></td>
+    <td>
+        <?php if($c['documento_doc']): ?>
+            <a href="uploads/<?= htmlspecialchars($c['documento_doc']) ?>" target="_blank">Ver PDF</a>
+        <?php else: ?>
+            Nenhum arquivo
+        <?php endif; ?>
+    </td>
+</tr>
+<?php endforeach; ?>
+</table>
+<?php else: ?>
+<p>Nenhum candidato se inscreveu ainda.</p>
+<?php endif; ?>
+
+</body>
+</html>

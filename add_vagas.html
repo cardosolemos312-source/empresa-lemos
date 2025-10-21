@@ -1,0 +1,95 @@
+<?php
+session_start();
+include 'config.php';
+
+// Aqui você pode adicionar alguma verificação de login do admin
+// if(!isset($_SESSION['admin_id'])) { header("Location: login_admin.php"); exit; }
+
+$msg = '';
+
+if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $titulo = trim($_POST['titulo'] ?? '');
+    $setor = trim($_POST['setor'] ?? '');
+    $local = trim($_POST['local'] ?? '');
+    $descricao = trim($_POST['descricao'] ?? '');
+
+    if($titulo && $setor && $local){
+        $stmt = $pdo->prepare("INSERT INTO vagas (titulo, setor, local, descricao, criado_em) VALUES (?, ?, ?, ?, NOW())");
+        $stmt->execute([$titulo, $setor, $local, $descricao]);
+        $msg = "Vaga adicionada com sucesso!";
+    } else {
+        $msg = "Preencha todos os campos obrigatórios!";
+    }
+}
+
+// Buscar todas as vagas para mostrar abaixo
+$stmt2 = $pdo->query("SELECT * FROM vagas ORDER BY id DESC");
+$vagas = $stmt2->fetchAll(PDO::FETCH_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adicionar Vaga</title>
+<style>
+body { font-family: Arial, sans-serif; background: #0f1724; color: #e6eef6; margin: 0; padding: 0;}
+.container { max-width: 800px; margin: 40px auto; padding: 20px; background: #0b1220; border-radius: 12px; }
+h2 { text-align: center; color: #7c3aed; }
+form input, form select, form textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: none; background: #101a2b; color: white; }
+form button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 8px; background: linear-gradient(90deg,#7c3aed,#06b6d4); color: white; font-weight: bold; cursor: pointer;}
+form button:hover { opacity: 0.9; }
+.msg { text-align: center; color: lime; margin-bottom: 10px; }
+.vaga-card { background: rgba(255,255,255,0.05); padding: 12px; margin: 10px 0; border-radius: 10px; }
+.vaga-card h3 { margin: 0; color: #06b6d4; }
+.vaga-card p { margin: 4px 0; color: #9aa4b2; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Adicionar Nova Vaga</h2>
+
+    <?php if($msg): ?>
+        <div class="msg"><?= htmlspecialchars($msg) ?></div>
+    <?php endif; ?>
+
+    <form method="post">
+        <label>Título da Vaga*</label>
+        <input type="text" name="titulo" required>
+
+        <label>Setor*</label>
+        <select name="setor" required>
+            <option value="">-- Selecionar --</option>
+            <option>TI</option>
+            <option>Marketing</option>
+            <option>Comercial</option>
+            <option>Financeiro</option>
+            <option>RH</option>
+            <option>Logística</option>
+            <option>Serviços</option>
+        </select>
+
+        <label>Local*</label>
+        <input type="text" name="local" required>
+
+        <label>Descrição</label>
+        <textarea name="descricao" rows="3" placeholder="Ex.: Vaga para desenvolvedor front-end..."></textarea>
+
+        <button type="submit">Adicionar Vaga</button>
+    </form>
+
+    <h2>Vagas Cadastradas</h2>
+    <?php foreach($vagas as $vaga): ?>
+        <div class="vaga-card">
+            <h3><?= htmlspecialchars($vaga['titulo']) ?></h3>
+            <p><strong>Setor:</strong> <?= htmlspecialchars($vaga['setor']) ?></p>
+            <p><strong>Local:</strong> <?= htmlspecialchars($vaga['local']) ?></p>
+            <p><strong>Descrição:</strong> <?= htmlspecialchars($vaga['descricao']) ?></p>
+        </div>
+    <?php endforeach; ?>
+</div>
+
+</body>
+</html>
